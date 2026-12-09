@@ -1,0 +1,28 @@
+{
+    "name": "footstats",
+    "version": "1.0.0",
+    "description": "FootStats - mesure des performances de foot",
+    "dependencies": {
+        "core": "*",
+        "bluetooth": "*",
+        "datalogger": "*",
+        "microphone": "*"
+    },
+    "files": [
+        "footstats-microbit.ts",
+        "README.md"
+    ],
+    "preferredEditor": "tsprj",
+    "yotta": {
+        "config": {
+            "microbit-dal": {
+                "bluetooth": {
+                    "open": 1,
+                    "pairing_mode": 0,
+                    "whitelist": 0,
+                    "security_level": null
+                }
+            }
+        }
+    }
+}
