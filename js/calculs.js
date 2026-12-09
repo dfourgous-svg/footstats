@@ -87,6 +87,9 @@
       case "sprints_par_10min":
         return s.duree_s > 0 && s.sprints != null ? s.sprints / (s.duree_s / 600) : null;
       case "nb_seances": return 1;
+      case "frappe_max": return Array.isArray(s.frappes) && s.frappes.length ? Math.max(...s.frappes) : null;
+      case "frappe_moy": return Array.isArray(s.frappes) && s.frappes.length ? s.frappes.reduce((a, b) => a + b, 0) / s.frappes.length : null;
+      case "nb_frappes": return Array.isArray(s.frappes) && s.frappes.length ? s.frappes.length : null;
       case "ressenti": case "fatigue":
         return s[cle] ? Number(s[cle]) : null;
       default: {
@@ -120,11 +123,11 @@
     const dates = seances.map(s => s.date).sort();
     let cles = FS.periodesEntre(dates[0], FS.aujourdhui() > dates[dates.length - 1] ? FS.aujourdhui() : dates[dates.length - 1], periode);
     if (nbMax && cles.length > nbMax) cles = cles.slice(-nbMax);
-    const parType = { match: [], entrainement: [] };
+    const parType = { match: [], entrainement: [], frappes: [] };
     const total = [];
     for (const c of cles) {
       const dans = seances.filter(s => FS.cleePeriode(s.date, periode) === c);
-      for (const t of ["match", "entrainement"]) {
+      for (const t of ["match", "entrainement", "frappes"]) {
         parType[t].push(agreger(dans.filter(s => s.type === t).map(s => FS.valeur(s, cle, profil)), m.agregat));
       }
       total.push(agreger(dans.map(s => FS.valeur(s, cle, profil)), m.agregat));
@@ -150,11 +153,13 @@
       { cle: "sprints", nom: "Plus de sprints", dec: 0, unite: "" },
       { cle: "sprint_max_s", nom: "Sprint le plus long", dec: 0, unite: "s" },
       { cle: "efforts", nom: "Plus d'efforts explosifs", dec: 0, unite: "" },
-      { cle: "buts", nom: "Plus de buts en un match", dec: 0, unite: "" }
+      { cle: "buts", nom: "Plus de buts en un match", dec: 0, unite: "", type: "match" },
+      { cle: "frappe_max", nom: "Frappe la plus puissante", dec: 0, unite: "/100" }
     ];
     return defs.map(d => {
       let best = null;
       for (const s of seances) {
+        if (d.type && s.type !== d.type) continue;
         const v = FS.valeur(s, d.cle, profil);
         if (v != null && v > 0 && (!best || v > best.v)) best = { v, s };
       }
@@ -215,7 +220,26 @@
       else if (p1 > 0 && p2 >= p1 * 0.95) L.push({ icone: "🔋", texte: `Au dernier match, tu as tenu le rythme jusqu'au bout. Excellente endurance !` });
     }
 
-    // 5. Fatigue accumulée
+    // 5. Frappes : progression et comparaison des deux pieds
+    const sf = seances.filter(s => s.type === "frappes" && Array.isArray(s.frappes) && s.frappes.length);
+    if (sf.length) {
+      const fr = moy(sf.filter(s => s.date > ilYa(28)).map(s => FS.valeur(s, "frappe_moy")));
+      const fa = moy(sf.filter(s => s.date <= ilYa(28) && s.date > ilYa(56)).map(s => FS.valeur(s, "frappe_moy")));
+      if (fr != null && fa) {
+        const d = (fr - fa) / fa;
+        if (d > 0.05) L.push({ icone: "🦶", texte: `Tes frappes sont plus puissantes qu'il y a un mois (indice moyen ${Math.round(fr)} contre ${Math.round(fa)}).` });
+        else if (d < -0.05) L.push({ icone: "🦶", texte: `Tes frappes sont un peu moins puissantes qu'il y a un mois. Pense à bien armer et à frapper au centre du ballon.` });
+      }
+      const pied = p => moy(sf.filter(s => s.pied === p).map(s => FS.valeur(s, "frappe_moy")));
+      const pd = pied("droit"), pg = pied("gauche");
+      if (pd && pg) {
+        const [fort, faible, vf, vfa] = pd >= pg ? ["droit", "gauche", pd, pg] : ["gauche", "droit", pg, pd];
+        if (vfa < vf * 0.85) L.push({ icone: "⚖️", texte: `Ton pied ${faible} frappe moins fort que ton pied ${fort} (${Math.round(vfa)} contre ${Math.round(vf)}). Quelques frappes du pied ${faible} à chaque séance, et tu deviendras imprévisible !` });
+        else L.push({ icone: "⚖️", texte: `Tes deux pieds frappent presque aussi fort l'un que l'autre. Rare et précieux !` });
+      }
+    }
+
+    // 6. Fatigue accumulée
     const fatigues = entre(ilYa(7), auj).filter(s => Number(s.fatigue) >= 4).length;
     if (fatigues >= 3) L.push({ icone: "😴", texte: `Tu t'es senti très fatigué ${fatigues} fois en 7 jours. Le repos fait partie de l'entraînement : prends un jour off.` });
 
@@ -247,6 +271,10 @@
     };
     for (const c of NUMERIQUES) if (brut[c] !== undefined && brut[c] !== "") s[c] = Number(brut[c]);
     if (brut.minutes) s.minutes = brut.minutes.split(";").filter(x => x !== "").map(Number);
+    if (brut.mode === "F") {
+      s.type = "frappes";
+      s.frappes = (brut.frappes || "").split(";").filter(x => x !== "").map(Number);
+    }
     return s;
   };
 
@@ -301,6 +329,17 @@
           ressenti: String(2 + Math.floor(alea() * 4)), fatigue: String(1 + Math.floor(alea() * 4))
         });
         progres++;
+      }
+      if (jour === 0 && progres % 2 === 0) {
+        // Dimanche : une série de frappes de démo, en alternant les pieds
+        const pied = progres % 4 === 0 ? "droit" : "gauche";
+        const base = (pied === "droit" ? 62 : 48) + progres * 0.25;
+        const frappes = Array.from({ length: 12 }, () => Math.max(10, Math.min(100, Math.round(base + (alea() - 0.5) * 24))));
+        res.push({
+          id: FS.nouvelId(), microbit_id: "demo-f-" + enIso(d), demo: true, source: "démo",
+          date: enIso(d), type: "frappes", titre: "Frappes pied " + pied + " (démo)", pied,
+          duree_s: 900, frappes, tirs: 12
+        });
       }
       d.setDate(d.getDate() + 1);
     }

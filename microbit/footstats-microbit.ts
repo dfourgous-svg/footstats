@@ -10,9 +10,15 @@
  *   - le temps passé dans chaque zone d'intensité
  *   - le pas minute par minute (pour la courbe de la séance)
  *
+ * MODE FRAPPES : le micro:bit est attaché à la cheville (côté extérieur, au-dessus
+ * de la chaussure). Chaque frappe donne un "indice de frappe" de 0 à 100. C'est une
+ * mesure RELATIVE (pour se comparer à soi-même), pas une vitesse en km/h : le
+ * micro:bit ne mesure pas au-delà de 8 g et une frappe dépasse largement ça.
+ *
  * Utilisation :
- *   Bouton A        : démarrer / arrêter une séance
- *   Bouton B        : afficher le nombre de pas de la dernière séance
+ *   Boutons A+B     : changer de mode (hors séance) : M = match/entraînement, F = frappes
+ *   Bouton A        : démarrer / arrêter une séance (ou une série de frappes)
+ *   Bouton B        : afficher le nombre de pas (mode M) ou de frappes (mode F)
  *   Appli FootStats : bouton "Récupérer les séances" (Bluetooth)
  *
  * Chaque séance est enregistrée dans la mémoire flash du micro:bit (extension
@@ -42,15 +48,29 @@ const CADENCE_MARCHE = 1.0      // pas/s : en dessous = repos
 const CADENCE_COURSE = 2.3      // pas/s : au-dessus = course
 const CADENCE_SPRINT = 3.2      // pas/s : au-dessus = sprint
 const DUREE_SPRINT_MIN = 2      // s : un sprint doit durer au moins 2 s pour compter
+// Mode frappes (micro:bit à la cheville)
+const SEUIL_DEBUT_FRAPPE = 6000 // mg : début possible d'une frappe
+const SEUIL_FORT = 7500         // mg : proche du maximum mesurable (8000 mg)
+const MESURES_FORTES_MIN = 3    // une vraie frappe reste "très forte" sur au moins 3 mesures
+const FENETRE_FRAPPE = 250      // ms : durée analysée après le début de la frappe
+const ECART_FRAPPE_MIN = 1500   // ms : une seule frappe comptée toutes les 1,5 s
+const ECHELLE_FRAPPE = 1100     // divise la somme des accélérations pour obtenir 0 à 100
 // ================================================================
 
 const COLONNES = [
     "id", "duree_s", "pas", "pas_marche", "pas_course", "pas_sprint",
     "sprints", "sprint_max_s", "efforts", "sauts",
-    "s_repos", "s_marche", "s_course", "s_sprint", "pic_mg", "minutes"
+    "s_repos", "s_marche", "s_course", "s_sprint", "pic_mg", "minutes",
+    "mode", "frappes"
 ]
 
 let enCours = false
+let modeFrappes = false   // false = M (match/entraînement), true = F (frappes)
+let frappes: number[] = []
+let finFenetre = 0
+let sommeFrappe = 0
+let mesuresFortes = 0
+let derniereFrappe = 0
 // Identifiant tiré au hasard pour chaque séance : l'appli s'en sert pour ne
 // jamais importer deux fois la même séance.
 let idSeance = 0
@@ -91,6 +111,7 @@ input.setAccelerometerRange(AcceleratorRange.EightG)
 bluetooth.startUartService()
 datalogger.includeTimestamp(FlashLogTimeStampFormat.None)
 datalogger.setColumns(COLONNES)
+basic.showString("M")
 basic.showIcon(IconNames.Yes)
 
 function remiseAZero() {
@@ -100,6 +121,8 @@ function remiseAZero() {
     sRepos = 0; sMarche = 0; sCourse = 0; sSprint = 0
     picMax = 0
     parMinute = []
+    frappes = []
+    finFenetre = 0
     pasCetteMinute = 0
     pasDernieres3s = [0, 0, 0]
     pasCetteSeconde = 0
@@ -115,7 +138,7 @@ function demarrer() {
     derniereMinute = debut
     enCours = true
     basic.showNumber(3); basic.showNumber(2); basic.showNumber(1)
-    basic.showIcon(IconNames.Diamond)
+    basic.showIcon(modeFrappes ? IconNames.Target : IconNames.Diamond)
 }
 
 function arreter() {
@@ -132,9 +155,11 @@ function arreter() {
     }
     // Courbe minute par minute, séparée par des ";" (la virgule sépare les colonnes)
     ligne.push(datalogger.createCV("minutes", parMinute.join(";")))
+    ligne.push(datalogger.createCV("mode", modeFrappes ? "F" : "M"))
+    ligne.push(datalogger.createCV("frappes", frappes.join(";")))
     datalogger.logData(ligne)
     basic.showIcon(IconNames.Yes)
-    basic.showNumber(pas)
+    basic.showNumber(modeFrappes ? frappes.length : pas)
     basic.showIcon(IconNames.Yes)
 }
 
@@ -208,6 +233,28 @@ control.inBackground(function () {
                 debutApesanteur = 0
             }
 
+            // Frappes : on analyse 250 ms après un pic très fort
+            if (modeFrappes) {
+                if (finFenetre == 0 && a > SEUIL_DEBUT_FRAPPE && t - derniereFrappe > ECART_FRAPPE_MIN) {
+                    finFenetre = t + FENETRE_FRAPPE
+                    sommeFrappe = 0
+                    mesuresFortes = 0
+                }
+                if (finFenetre != 0) {
+                    sommeFrappe += Math.max(0, a - 1000)
+                    if (a > SEUIL_FORT) mesuresFortes += 1
+                    if (t >= finFenetre) {
+                        finFenetre = 0
+                        if (mesuresFortes >= MESURES_FORTES_MIN) {
+                            const indice = Math.min(100, Math.round(sommeFrappe / ECHELLE_FRAPPE))
+                            frappes.push(indice)
+                            derniereFrappe = t
+                            led.plotBarGraph(indice, 100) // affichage rapide, ne bloque pas la mesure
+                        }
+                    }
+                }
+            }
+
             if (t - derniereSeconde >= 1000) {
                 derniereSeconde += 1000
                 chaqueSeconde()
@@ -227,10 +274,17 @@ input.onButtonPressed(Button.A, function () {
     else demarrer()
 })
 
+input.onButtonPressed(Button.AB, function () {
+    if (enCours) return
+    modeFrappes = !modeFrappes
+    basic.showString(modeFrappes ? "F" : "M")
+    basic.showIcon(IconNames.Yes)
+})
+
 input.onButtonPressed(Button.B, function () {
     if (enCours) {
-        basic.showNumber(pas)
-        basic.showIcon(IconNames.Diamond)
+        basic.showNumber(modeFrappes ? frappes.length : pas)
+        basic.showIcon(modeFrappes ? IconNames.Target : IconNames.Diamond)
     } else {
         basic.showNumber(dernierResume)
         basic.showIcon(connecte ? IconNames.Happy : IconNames.Yes)

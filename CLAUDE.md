@@ -20,4 +20,5 @@ avec des mots simples.
 ## Hypothèses encore à valider sur le terrain
 - Seuils de détection (pas, sprints, efforts, sauts) : voir « Calibrage » dans le guide développeur.
 - Coefficients de foulée pour la distance (`FS.FOULEE`).
-- Port du micro:bit au bas du dos ou entre les omoplates.
+- Port du micro:bit au bas du dos ou entre les omoplates (mode M), à la cheville (mode F).
+- Indice de frappe : relatif, non étalonné en km/h (capteur limité à 8 g).

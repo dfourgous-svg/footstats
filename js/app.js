@@ -163,12 +163,15 @@
     }
     ul.innerHTML = liste.map(s => {
       const dist = FS.distanceKm(s, D.profil);
-      const infos = [
+      let infos = [
         s.duree_s ? Math.round(s.duree_s / 60) + " min" : null,
         dist ? FS.formater(dist, 1) + " km" : null,
         s.sprints != null ? s.sprints + " sprints" : null,
         s.buts ? s.buts + " but" + (s.buts > 1 ? "s" : "") : null
       ].filter(Boolean).join(" · ");
+      if (s.type === "frappes" && s.frappes && s.frappes.length) {
+        infos = `${s.frappes.length} frappes · meilleure ${Math.max(...s.frappes)}/100` + (s.pied ? ` · pied ${s.pied}` : "");
+      }
       return `<li><button class="seance ${s.type}" data-id="${s.id}">
         <span class="badge ${s.type}">${FS.TYPES[s.type] || s.type}</span>
         <span class="seance-texte"><strong>${FS.dateLisible(s.date)}</strong>${s.titre ? " — " + echapper(s.titre) : ""}<br><small>${infos || "Pas de mesures"}</small></span>
@@ -187,7 +190,7 @@
 
   // ---------------- Formulaire séance ----------------
   const CHAMPS_NUM = ["pas", "sprints", "sprint_max_s", "efforts", "sauts", "buts", "passes_d", "tirs", "recuperations", "minutes_jouees"];
-  const CHAMPS_TXT = ["titre", "type", "date", "ressenti", "fatigue", "appris", "objectif"];
+  const CHAMPS_TXT = ["titre", "type", "date", "ressenti", "fatigue", "appris", "objectif", "pied"];
 
   function remplirFormulaire(s) {
     const f = $("#form-seance");
@@ -206,8 +209,22 @@
       info = `Mesuré par le micro:bit. Distance estimée : ${FS.formater(dist, 2)} km` + (intens != null ? ` · intensité ${Math.round(intens)} %` : "") + ".";
     } else if (!s || s.source !== "démo") info = "Remplis ce que tu connais, tout est facultatif.";
     $("#source-info").textContent = info;
-    setTimeout(() => FS.courbe($("#graph-seance"), s && s.minutes), 0);
+    // Bloc frappes : visible pour une séance de frappes
+    const estFrappes = (s && s.type === "frappes") || f.type.value === "frappes";
+    $("#bloc-frappes").hidden = !estFrappes;
+    const fr = s && Array.isArray(s.frappes) ? s.frappes : [];
+    $("#tuiles-frappes").innerHTML = fr.length ? [
+      tuile(fr.length, "frappes mesurées"),
+      tuile(Math.max(...fr) + "/100", "meilleure frappe"),
+      tuile(Math.round(fr.reduce((a, b) => a + b, 0) / fr.length) + "/100", "moyenne")
+    ].join("") : '<p class="aide">Pas de frappes mesurées : passe le micro:bit en mode F (boutons A+B), attaché à la cheville.</p>';
+    setTimeout(() => {
+      FS.courbe($("#graph-seance"), s && s.type !== "frappes" ? s.minutes : null);
+      if (fr.length) FS.barres($("#graph-frappes"), fr.map((_, i) => "n°" + (i + 1)), [{ nom: "Indice", classe: "frappes", valeurs: fr }], v => FS.formater(v));
+      else $("#graph-frappes").innerHTML = "";
+    }, 0);
   }
+  $("#form-seance").type.addEventListener("change", e => { $("#bloc-frappes").hidden = e.target.value !== "frappes"; });
 
   $("#form-seance").addEventListener("submit", e => {
     e.preventDefault();
@@ -263,11 +280,13 @@
     if (empile) {
       series = [
         { nom: "Entraînements", classe: "entrainement", valeurs: serie.parType.entrainement },
-        { nom: "Matchs", classe: "match", valeurs: serie.parType.match }
-      ];
-      $("#legende").innerHTML = series.map(s => `<span><span class="pastille ${s.classe}"></span>${s.nom}</span>`).join("");
+        { nom: "Matchs", classe: "match", valeurs: serie.parType.match },
+        { nom: "Frappes", classe: "frappes", valeurs: serie.parType.frappes }
+      ].filter(s => s.valeurs.some(v => v > 0));
+      if (!series.length) series = [{ nom: m.nom, classe: "entrainement", valeurs: serie.total }];
+      $("#legende").innerHTML = series.length < 2 ? "" : series.map(s => `<span><span class="pastille ${s.classe}"></span>${s.nom}</span>`).join("");
     } else {
-      series = [{ nom: m.nom, classe: type === "match" ? "match" : "entrainement", valeurs: serie.total }];
+      series = [{ nom: m.nom, classe: type === "tous" ? (m.cle.startsWith("frappe") ? "frappes" : "entrainement") : type, valeurs: serie.total }];
       $("#legende").innerHTML = "";
     }
     const quoi = { somme: "total", max: "meilleure valeur", moyenne: "moyenne" }[m.agregat];

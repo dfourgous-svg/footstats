@@ -13,6 +13,7 @@
   --grille: #e8ecea;
   --serie-entrainement: #257de0; /* bleu */
   --serie-match: #f47230;        /* orange */
+  --serie-frappes: #00b894;      /* vert d'eau */
   --rayon: 14px;
 }
 @media (prefers-color-scheme: dark) {
@@ -30,6 +31,7 @@
     --grille: #2a302c;
     --serie-entrainement: #338ced;
     --serie-match: #e76624;
+    --serie-frappes: #00a888;
   }
 }
 
@@ -111,6 +113,7 @@ h3 { font-size: 1.05rem; margin: 22px 0 10px; }
 .badge { font-size: .75rem; font-weight: 700; padding: 3px 8px; border-radius: 99px; color: #fff; white-space: nowrap; }
 .badge.match { background: var(--serie-match); }
 .badge.entrainement { background: var(--serie-entrainement); }
+.badge.frappes { background: var(--serie-frappes); }
 
 fieldset { border: none; padding: 0; margin: 0 0 18px; }
 legend { font-weight: 700; margin-bottom: 8px; font-size: 1rem; }
@@ -137,6 +140,7 @@ label.btn:hover { color: #fff; }
 .pastille { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
 .pastille.match, .barre.match { background: var(--serie-match); fill: var(--serie-match); }
 .pastille.entrainement, .barre.entrainement { background: var(--serie-entrainement); fill: var(--serie-entrainement); }
+.pastille.frappes, .barre.frappes { background: var(--serie-frappes); fill: var(--serie-frappes); }
 .graph, .graph-seance { width: 100%; }
 .svg-graph { width: 100%; height: auto; display: block; overflow: visible; }
 .svg-graph .grille { stroke: var(--grille); stroke-width: 1; }

@@ -4,7 +4,7 @@
  */
 window.FS = window.FS || {};
 
-FS.VERSION = "1.1.0";
+FS.VERSION = "1.2.0";
 
 /* Longueur d'un pas selon l'allure, en proportion de la taille.
  * Valeurs moyennes tirées de la littérature sur la marche et la course
@@ -28,10 +28,13 @@ FS.MESURES = [
   { cle: "sauts", nom: "Sauts", unite: "sauts", agregat: "somme", decimales: 0 },
   { cle: "intensite_pct", nom: "Intensité (temps en course + sprint)", unite: "%", agregat: "moyenne", decimales: 0 },
   { cle: "sprints_par_10min", nom: "Sprints par 10 minutes", unite: "/10 min", agregat: "moyenne", decimales: 1 },
+  { cle: "frappe_max", nom: "Meilleure frappe (indice)", unite: "/100", agregat: "max", decimales: 0 },
+  { cle: "frappe_moy", nom: "Frappe moyenne (indice)", unite: "/100", agregat: "moyenne", decimales: 0 },
+  { cle: "nb_frappes", nom: "Nombre de frappes mesurées", unite: "frappes", agregat: "somme", decimales: 0 },
   { cle: "buts", nom: "Buts", unite: "buts", agregat: "somme", decimales: 0 },
   { cle: "passes_d", nom: "Passes décisives", unite: "passes", agregat: "somme", decimales: 0 },
   { cle: "ressenti", nom: "Ressenti", unite: "/5", agregat: "moyenne", decimales: 1 },
   { cle: "nb_seances", nom: "Nombre de séances", unite: "séances", agregat: "somme", decimales: 0 }
 ];
 
-FS.TYPES = { match: "Match", entrainement: "Entraînement" };
+FS.TYPES = { match: "Match", entrainement: "Entraînement", frappes: "Frappes" };

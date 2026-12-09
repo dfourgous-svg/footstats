@@ -27,6 +27,11 @@ Astuce : récupère tes séances le jour même, c'est plus facile de se souvenir
 | **Intensité** | Part du temps passé à courir ou sprinter | Un entraînement efficace est presque aussi intense qu'un match |
 | **Pas par minute** (courbe d'une séance) | Ton activité minute après minute | Si tu baisses beaucoup en 2e mi-temps → travailler l'endurance |
 
+## Séance de frappes
+Mode **F** sur le micro:bit (boutons A+B), micro:bit à la cheville : voir `microbit/README.md`.
+Chaque frappe reçoit un **indice de 0 à 100**. Compare-toi à toi-même : ta meilleure frappe, ta moyenne,
+et surtout ton pied faible contre ton pied fort. Ce n'est pas une vitesse en km/h.
+
 ## Les onglets
 - **Accueil** : ta semaine, ton mois, tes conseils (« leçons ») et tes records.
 - **Séances** : la liste de toutes tes séances.

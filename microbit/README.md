@@ -35,12 +35,22 @@ Sans ce réglage, le téléphone ne pourra pas se connecter simplement au micro:
 
 | Action | Ce qu'il faut faire | Ce qu'affiche le micro:bit |
 |---|---|---|
+| Changer de mode (hors séance) | Boutons **A+B** ensemble | **M** (match/entraînement) ou **F** (frappes) |
 | Démarrer une séance | Bouton **A** | 3, 2, 1, puis ◆ pendant la séance |
 | Voir les pas en cours | Bouton **B** | le nombre de pas |
 | Arrêter la séance | Bouton **A** | ✔ puis le nombre de pas |
 | Récupérer les séances | Appli > « Récupérer mes séances » | 🙂 quand le téléphone est connecté |
 
 **Où le porter ?** Dans une pochette fermée au **bas du dos** (ceinture de running) ou entre les omoplates (brassière « GPS » comme les pros), toujours dans le même sens, bien serré pour qu'il ne ballotte pas. Ne jamais le porter sur le tibia ou dans une poche de short : risque de blessure en cas de choc. En match officiel, demander d'abord à l'entraîneur si c'est autorisé.
+
+## Mode frappes (puissance de frappe)
+
+1. Hors séance, appuyer sur **A+B** : le micro:bit affiche **F**.
+2. Attacher le micro:bit sur la **face extérieure de la cheville du pied qui frappe**, au-dessus de la chaussure, dans une pochette avec bande velcro bien serrée (type porte-clé de cheville ou étui de traceur). Jamais sur le coup de pied : c'est là que le ballon arrive.
+3. **A** pour démarrer la série, puis frapper (au moins 1,5 s entre deux frappes). Après chaque frappe, une barre de LED montre l'indice.
+4. **A** pour arrêter : le micro:bit affiche le nombre de frappes. Dans l'appli, indiquer le pied utilisé.
+
+**Ce que vaut cette mesure** : un **indice de 0 à 100**, utile pour se comparer à soi-même (progrès, pied droit/gauche). Ce n'est pas une vitesse de balle : le micro:bit ne mesure que jusqu'à 8 g et environ 50 fois par seconde, alors qu'un pied qui frappe dépasse largement 8 g pendant quelques millièmes de seconde. L'indice mesure donc surtout la vigueur du geste. Pour obtenir des km/h, on peut comparer l'indice à une appli radar de vitesse de balle (voir le guide développeur). Ne pas courir avec le micro:bit en mode F : les impacts de course à la cheville pourraient être comptés comme des frappes.
 
 ## Si les comptages semblent faux
 

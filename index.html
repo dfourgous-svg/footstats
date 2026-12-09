@@ -59,6 +59,7 @@
           <option value="tous">Toutes</option>
           <option value="match">Matchs</option>
           <option value="entrainement">Entraînements</option>
+          <option value="frappes">Frappes</option>
         </select>
       </div>
       <ul class="liste-seances" id="liste-seances"></ul>
@@ -77,6 +78,7 @@
               <select name="type">
                 <option value="entrainement">Entraînement</option>
                 <option value="match">Match</option>
+                <option value="frappes">Séance de frappes</option>
               </select>
             </label>
           </div>
@@ -95,6 +97,22 @@
             <label>Sauts <input type="number" name="sauts" min="0"></label>
           </div>
           <div id="graph-seance" class="graph-seance"></div>
+        </fieldset>
+
+        <fieldset id="bloc-frappes" hidden>
+          <legend>Mes frappes</legend>
+          <div class="grille-2">
+            <label>Pied utilisé
+              <select name="pied">
+                <option value="">—</option>
+                <option value="droit">Pied droit</option>
+                <option value="gauche">Pied gauche</option>
+              </select>
+            </label>
+          </div>
+          <div class="tuiles" id="tuiles-frappes"></div>
+          <div id="graph-frappes" class="graph-seance"></div>
+          <p class="aide">L'indice de frappe (0 à 100) compare tes frappes entre elles. Ce n'est pas une vitesse en km/h.</p>
         </fieldset>
 
         <fieldset>
@@ -159,6 +177,7 @@
           <button type="button" data-ptype="tous" class="actif">Tout</button>
           <button type="button" data-ptype="match">Matchs</button>
           <button type="button" data-ptype="entrainement">Entraînements</button>
+          <button type="button" data-ptype="frappes">Frappes</button>
         </div>
       </div>
       <div class="carte">

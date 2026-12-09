@@ -76,6 +76,7 @@ Une séance (dans `localStorage`, clé `footstats.donnees.v1`) :
 | `sprints`, `sprint_max_s`, `efforts`, `sauts`, `pic_mg` | | micro:bit |
 | `s_repos`, `s_marche`, `s_course`, `s_sprint` | secondes dans chaque zone | micro:bit |
 | `minutes` | `[95, 120, …]` pas par minute | micro:bit |
+| `frappes`, `pied` | `[55, 72, 64]` indices 0-100, `"droit"` | micro:bit (mode F), saisi |
 | `buts`, `passes_d`, `tirs`, `recuperations`, `minutes_jouees` | | saisis |
 | `ressenti`, `fatigue` (1 à 5), `appris`, `objectif` | | saisis |
 | `source` | `microbit`, `manuel`, `démo` | appli |
@@ -115,6 +116,15 @@ Pour les vérifier :
 
 Astuce : pour voir les valeurs brutes, ajouter dans la boucle de mesure
 `serial.writeValue("a", a)` et regarder le graphique « Afficher la console » de MakeCode, micro:bit branché en USB.
+
+## Indice de frappe (mode F)
+
+Après un pic > 6 g, le micro:bit additionne `(accélération − 1 g)` pendant 250 ms et divise par
+`ECHELLE_FRAPPE` (borné à 100). Une frappe n'est retenue que si au moins 3 mesures dépassent 7,5 g.
+Limites : capteur plafonné à 8 g et ~50 mesures/s, donc l'impact lui-même n'est pas mesuré ;
+l'indice reflète la vigueur du mouvement de la jambe. Pour l'étalonner en km/h : faire 10 frappes
+filmées ou mesurées avec une appli radar de vitesse de balle, noter les couples (indice, km/h)
+et ajouter une conversion dans `FS.valeur()`.
 
 ## Idées d'évolutions
 
