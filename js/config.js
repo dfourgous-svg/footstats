@@ -4,7 +4,7 @@
  */
 window.FS = window.FS || {};
 
-FS.VERSION = "1.3.0";
+FS.VERSION = "1.3.1";
 
 /* Nom affiché en haut de l'appli (le nom sous l'icône est dans manifest.webmanifest) */
 FS.NOM_APPLI = "FootStats";
@@ -29,8 +29,10 @@ FS.ACTIONS = [
 /* Les vidéos d'explication, dans le dossier videos/.
  * La première est proposée à la première ouverture de l'appli ; toutes
  * restent disponibles dans Réglages. Liste vide = pas de vidéo.
- * Exemple : { id: "1-decouvre", titre: "Découvre FootStats", fichier: "videos/1-decouvre.mp4", affiche: "videos/1-decouvre.jpg" } */
-FS.VIDEOS = [];
+ * id : nom court, à changer si on veut que la vidéo soit proposée à nouveau. */
+FS.VIDEOS = [
+  { id: "decouvre", titre: "Découvre FootStats", fichier: "videos/footstats-video.mp4", affiche: "videos/footstats-video.jpg" }
+];
 
 /* Longueur d'un pas selon l'allure, en proportion de la taille.
  * Valeurs moyennes tirées de la littérature sur la marche et la course

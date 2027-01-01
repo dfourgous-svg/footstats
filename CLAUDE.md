@@ -14,7 +14,7 @@ avec des mots simples.
 - **Ne jamais mettre une séance en danger** : pas de `CLEAR` vers le micro:bit sans transfert complet et enregistrement réussi.
 - Échapper (`echapper()`) tout texte affiché avec `innerHTML`, même venu d'une sauvegarde.
 - Téléphone d'abord : tester à 360 px de large, champs en 16 px minimum, boutons de 44 px minimum.
-- Le dépôt est public : ne jamais y mettre de nom, de photo ni de sauvegarde du joueur.
+- Le dépôt est public : ne jamais y mettre de nom, de photo ni de sauvegarde du joueur (seule exception voulue : le prénom dans la vidéo).
 - Après toute modification de l'appli : incrémenter `FS.VERSION` (`js/config.js`) et `CACHE` (`sw.js`).
 - Le programme micro:bit doit rester compatible MakeCode (sous-ensemble TypeScript « Static TypeScript »).
 
