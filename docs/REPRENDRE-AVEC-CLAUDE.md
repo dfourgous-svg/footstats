@@ -53,8 +53,32 @@ Ne mets jamais le fichier de sauvegarde sur GitHub : il contient ton prénom et 
 Seulement si tu veux mesurer autre chose ou corriger un réglage. Récupère d'abord tes séances, puis suis `microbit/README.md`.
 N'oublie pas les **deux** extensions : `bluetooth` et `datalogger`.
 
-## Et après ?
+## Et après ? Des idées
 
-Avec le micro:bit tel quel, on peut essayer de mesurer les changements de direction, le temps de repos entre deux sprints,
-ou les jongles. Avec des capteurs en plus (à acheter), on peut imaginer un cardio ou un GPS.
-Demande à Claude ce qui est possible, ce que ça coûte et si ça vaut le coup **avant** d'acheter.
+### 1. Déjà mesuré, sans rien changer
+Pas, distance estimée, sprints, sauts, efforts explosifs, intensité, et l'indice de frappe (mode F).
+
+### 2. Avec Claude, sans rien acheter
+
+**Seulement dans l'appli** (le plus facile, commence par là) :
+- un objectif pour la semaine, avec une barre qui se remplit ;
+- de nouveaux conseils automatiques ;
+- le temps passé à marcher, courir et sprinter : le micro:bit l'enregistre déjà, il reste à l'afficher.
+
+**En changeant aussi le programme du micro:bit** (il faut le remettre sur la carte) :
+- un test de réaction : il bipe, tu bouges le plus vite possible ;
+- un compteur de jongles, micro:bit à la cheville ;
+- la hauteur de tes sauts, estimée avec le temps en l'air ;
+- le repos entre deux sprints ;
+- la température (approximative : c'est celle de la puce) ;
+- le bruit des supporters, avec le micro.
+
+Tout cela reste à programmer, puis à tester sur le terrain.
+
+### 3. Avec du matériel en plus
+- une ceinture cardio Bluetooth, pour ton cœur ;
+- un module GPS, pour le trajet et la vraie distance ;
+- des barrières lumineuses, pour chronométrer tes sprints ;
+- un deuxième micro:bit, pour comparer pied droit et pied gauche.
+
+Demande à Claude si c'est compatible, ce que ça coûte et si ça vaut le coup **avant** d'acheter.

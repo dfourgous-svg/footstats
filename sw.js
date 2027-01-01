@@ -2,7 +2,7 @@
  * fonctionne sans Internet (au stade, par exemple).
  * IMPORTANT : à chaque modification de l'appli, changer le numéro ci-dessous
  * pour que les téléphones téléchargent la nouvelle version. */
-const CACHE = "footstats-1.3.0";
+const CACHE = "footstats-1.3.1";
 const FICHIERS = [
   "./", "index.html", "css/style.css", "manifest.webmanifest",
   "js/config.js", "js/stockage.js", "js/calculs.js", "js/microbit.js", "js/graphiques.js", "js/app.js",

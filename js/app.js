@@ -436,6 +436,7 @@
     for (const c of ["prenom", "taille_cm", "poste", "club"]) f[c].value = D.profil[c] || "";
     $("#version").textContent = FS.VERSION;
     $("#carte-videos").hidden = !FS.VIDEOS.length;
+    $("#titre-videos").textContent = FS.VIDEOS.length > 1 ? "Les vidéos" : "La vidéo";
     $("#liste-videos").innerHTML = FS.VIDEOS.map(v => `<li><button type="button" data-video="${echapper(v.id)}"><img src="${echapper(v.affiche)}" alt="" loading="lazy"><span>▶️ ${echapper(v.titre)}</span></button></li>`).join("");
   }
 
