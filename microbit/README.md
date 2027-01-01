@@ -11,9 +11,13 @@ Il faut un **micro:bit V2**, un ordinateur et le câble USB fourni.
 
 ## 2. Ajouter les deux extensions
 
+> ⚠️ **L'étape qu'on oublie le plus.** Il faut **deux** extensions : `bluetooth` **et** `datalogger`.
+> Sans `datalogger`, le code reste rouge et le programme ne peut pas être envoyé sur la carte.
+
 1. Roue dentée ⚙️ (en haut à droite) > **Extensions**.
 2. Chercher **bluetooth** et l'ajouter. Si MakeCode propose de retirer l'extension *radio*, accepter.
-3. Recommencer pour **datalogger** (souvent déjà présente sous le nom « Data Logger »).
+3. Recommencer pour **datalogger** (« Data Logger »).
+4. Vérifier : dans la liste des blocs, on doit voir **Bluetooth** et **Data Logger**.
 
 Les erreurs rouges du code disparaissent une fois les deux extensions ajoutées.
 
@@ -62,6 +66,6 @@ Tous les seuils sont au début du programme (section « RÉGLAGES »). Voir la s
 1. Brancher le micro:bit en USB sur un ordinateur.
 2. Ouvrir le lecteur **MICROBIT** puis le fichier **MY_DATA.HTM**.
 3. Cliquer **Download** : on obtient un fichier `.csv`.
-4. Dans l'appli : Accueil > **Importer un fichier CSV**.
+4. Dans l'appli : Réglages > micro:bit > **Importer un fichier CSV**.
 
 Les séances déjà présentes dans l'appli ne sont jamais importées deux fois.

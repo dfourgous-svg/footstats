@@ -34,6 +34,9 @@
     b.style.top = y + "px";
   }
   function cacherBulle() { bulle().hidden = true; }
+  // Au doigt, la bulle reste affichée jusqu'au prochain appui ou défilement
+  const finSurvol = (evt, suite) => { if (evt.pointerType !== "touch") { cacherBulle(); if (suite) suite(); } };
+  document.addEventListener("pointerdown", cacherBulle, { capture: true, passive: true });
   document.addEventListener("scroll", cacherBulle, { passive: true });
 
   /**
@@ -42,7 +45,7 @@
    * series    : [{ nom, classe, valeurs: [] }] empilées dans l'ordre
    * format    : fonction(valeur) → texte
    */
-  FS.barres = function (conteneur, libelles, series, format) {
+  FS.barres = function (conteneur, libelles, series, format, titre) {
     conteneur.innerHTML = "";
     if (!libelles.length) {
       conteneur.innerHTML = '<p class="vide">Pas encore de données.</p>';
@@ -52,7 +55,7 @@
     const m = { h: 12, d: 8, b: 28, g: 44 };
     const totaux = libelles.map((_, i) => series.reduce((a, s) => a + (s.valeurs[i] || 0), 0));
     const g = graduation(Math.max(...totaux));
-    const svg = el("svg", { viewBox: `0 0 ${L} ${H}`, class: "svg-graph", role: "img" }, conteneur);
+    const svg = el("svg", { viewBox: `0 0 ${L} ${H}`, class: "svg-graph", role: "img", "aria-label": titre || "Graphique en barres" }, conteneur);
     const y = v => m.h + (H - m.h - m.b) * (1 - v / g.max);
 
     // Grille et axe Y (discrets)
@@ -91,8 +94,8 @@
       const zone = el("rect", { x: cx - largeurCase / 2, y: m.h, width: largeurCase, height: H - m.h - m.b, class: "zone-survol" }, svg);
       const html = `<strong>${lib}</strong>` + series.map(s => `<div><span class="pastille ${s.classe}"></span>${s.nom} : ${format(s.valeurs[i])}</div>`).join("") +
         (series.length > 1 ? `<div class="total">Total : ${format(totaux[i])}</div>` : "");
-      zone.addEventListener("pointermove", e => montrerBulle(e, html));
-      zone.addEventListener("pointerleave", cacherBulle);
+      for (const evt of ["pointerdown", "pointermove"]) zone.addEventListener(evt, e => montrerBulle(e, html));
+      zone.addEventListener("pointerleave", e => finSurvol(e));
     });
   };
 
@@ -126,14 +129,15 @@
     const curseur = el("line", { y1: m.h, y2: H - m.b, class: "reticule", visibility: "hidden" }, svg);
     const point = el("circle", { r: 4, class: "point", visibility: "hidden" }, svg);
     const zone = el("rect", { x: m.g, y: 0, width: L - m.g - m.d, height: H, class: "zone-survol" }, svg);
-    zone.addEventListener("pointermove", e => {
+    const suivre = e => {
       const r = svg.getBoundingClientRect();
       const px = (e.clientX - r.left) * L / r.width;
       const i = Math.max(0, Math.min(valeurs.length - 1, Math.round((px - m.g) / (L - m.g - m.d) * (valeurs.length - 1))));
       curseur.setAttribute("x1", x(i)); curseur.setAttribute("x2", x(i)); curseur.setAttribute("visibility", "visible");
       point.setAttribute("cx", x(i)); point.setAttribute("cy", y(valeurs[i])); point.setAttribute("visibility", "visible");
       montrerBulle(e, `<strong>Minute ${i + 1}</strong><div>${valeurs[i]} pas</div>`);
-    });
-    zone.addEventListener("pointerleave", () => { curseur.setAttribute("visibility", "hidden"); point.setAttribute("visibility", "hidden"); cacherBulle(); });
+    };
+    for (const evt of ["pointerdown", "pointermove"]) zone.addEventListener(evt, suivre);
+    zone.addEventListener("pointerleave", e => finSurvol(e, () => { curseur.setAttribute("visibility", "hidden"); point.setAttribute("visibility", "hidden"); }));
   };
 })();

@@ -4,7 +4,33 @@
  */
 window.FS = window.FS || {};
 
-FS.VERSION = "1.2.0";
+FS.VERSION = "1.3.0";
+
+/* Nom affiché en haut de l'appli (le nom sous l'icône est dans manifest.webmanifest) */
+FS.NOM_APPLI = "FootStats";
+
+/* Ordre des blocs de l'accueil. Change l'ordre, ou enlève un nom pour cacher le bloc. */
+FS.BLOCS_ACCUEIL = ["semaine", "mois", "lecons", "records"];
+
+/* Les actions que le joueur note lui-même après une séance.
+ * Une ligne = un champ dans le formulaire.
+ * - cle : nom du champ enregistré (sans espace ni accent, à ne plus changer ensuite)
+ * - boutons : true pour afficher − et + à côté du nombre
+ * Enlever une ligne cache le champ, mais les nombres déjà notés restent gardés.
+ * Pour suivre une nouvelle action dans Progrès, l'ajouter aussi à FS.MESURES. */
+FS.ACTIONS = [
+  { cle: "buts", nom: "Buts", boutons: true, max: 99 },
+  { cle: "passes_d", nom: "Passes décisives", boutons: true, max: 99 },
+  { cle: "tirs", nom: "Tirs", boutons: true, max: 999 },
+  { cle: "recuperations", nom: "Ballons récupérés", boutons: true, max: 999 },
+  { cle: "minutes_jouees", nom: "Minutes jouées", boutons: false, max: 600 }
+];
+
+/* Les vidéos d'explication, dans le dossier videos/.
+ * La première est proposée à la première ouverture de l'appli ; toutes
+ * restent disponibles dans Réglages. Liste vide = pas de vidéo.
+ * Exemple : { id: "1-decouvre", titre: "Découvre FootStats", fichier: "videos/1-decouvre.mp4", affiche: "videos/1-decouvre.jpg" } */
+FS.VIDEOS = [];
 
 /* Longueur d'un pas selon l'allure, en proportion de la taille.
  * Valeurs moyennes tirées de la littérature sur la marche et la course

@@ -16,12 +16,13 @@
   <header class="entete">
     <div class="logo" aria-hidden="true">⚽</div>
     <div>
-      <h1>FootStats</h1>
+      <h1 id="nom-appli">FootStats</h1>
       <p class="sous-titre" id="salut">Mes performances, semaine après semaine</p>
     </div>
   </header>
 
   <main id="contenu">
+    <div id="alerte-donnees" class="bandeau" role="alert" hidden></div>
     <!-- ================= ACCUEIL ================= -->
     <section id="vue-accueil" class="vue active" aria-labelledby="t-accueil">
       <h2 id="t-accueil" class="sr-only">Accueil</h2>
@@ -29,26 +30,29 @@
 
       <div class="carte action-principale">
         <button class="btn btn-grand" id="btn-sync">📡 Récupérer mes séances du micro:bit</button>
-        <p class="aide" id="etat-ble">Allume le micro:bit, puis appuie sur le bouton.</p>
+        <p class="aide" id="etat-ble" role="status">Allume le micro:bit, puis appuie sur le bouton.</p>
         <div class="ligne-boutons">
           <button class="btn btn-secondaire" data-aller="saisie">✏️ Ajouter une séance à la main</button>
-          <label class="btn btn-secondaire">📄 Importer un fichier CSV
-            <input type="file" id="fichier-csv" accept=".csv,text/csv,.txt" hidden>
-          </label>
         </div>
       </div>
 
-      <h3>Cette semaine</h3>
-      <div class="tuiles" id="tuiles-semaine"></div>
+      <!-- Affiché tant qu'il n'y a aucune séance -->
+      <div id="premiers-pas" class="carte" hidden>
+        <h3>Ta première séance</h3>
+        <ol class="etapes">
+          <li><span>Allume le micro:bit et appuie sur <strong>A</strong> : il compte 3, 2, 1.</span></li>
+          <li><span>Joue ! Le micro:bit compte pour toi, le téléphone peut rester dans le sac.</span></li>
+          <li><span>À la fin, rappuie sur <strong>A</strong>, puis touche le bouton vert ci-dessus.</span></li>
+        </ol>
+      </div>
 
-      <h3>Ce mois-ci</h3>
-      <div class="tuiles" id="tuiles-mois"></div>
-
-      <h3>Mes leçons du moment</h3>
-      <ul class="lecons" id="lecons"></ul>
-
-      <h3>Mes records</h3>
-      <div class="tuiles" id="records"></div>
+      <!-- L'ordre de ces blocs se règle avec FS.BLOCS_ACCUEIL, dans js/config.js -->
+      <div id="blocs-accueil">
+        <section data-bloc="semaine"><h3>Cette semaine</h3><div class="tuiles" id="tuiles-semaine"></div></section>
+        <section data-bloc="mois"><h3>Ce mois-ci</h3><div class="tuiles" id="tuiles-mois"></div></section>
+        <section data-bloc="lecons"><h3>Mes leçons du moment</h3><ul class="lecons" id="lecons"></ul></section>
+        <section data-bloc="records"><h3>Mes records</h3><div class="tuiles" id="records"></div></section>
+      </div>
     </section>
 
     <!-- ================= SÉANCES ================= -->
@@ -62,6 +66,7 @@
           <option value="frappes">Frappes</option>
         </select>
       </div>
+      <p id="consigne-seances" class="bandeau" hidden></p>
       <ul class="liste-seances" id="liste-seances"></ul>
     </section>
 
@@ -70,10 +75,11 @@
       <h2 id="t-saisie">Séance</h2>
       <form id="form-seance" class="carte formulaire" autocomplete="off">
         <input type="hidden" name="seance_id">
+        <p id="consigne-saisie" class="bandeau" hidden></p>
         <fieldset>
           <legend>La séance</legend>
           <div class="grille-2">
-            <label>Date <input type="date" name="date" required></label>
+            <label>Date <input type="date" name="date" min="2020-01-01" required></label>
             <label>Type
               <select name="type">
                 <option value="entrainement">Entraînement</option>
@@ -83,20 +89,6 @@
             </label>
           </div>
           <label>Titre ou adversaire <input type="text" name="titre" placeholder="ex. Match contre l'US Ville"></label>
-        </fieldset>
-
-        <fieldset>
-          <legend>Mesures du micro:bit</legend>
-          <p class="aide" id="source-info"></p>
-          <div class="grille-3">
-            <label>Durée (min) <input type="number" name="duree_min" min="0" step="1"></label>
-            <label>Pas <input type="number" name="pas" min="0"></label>
-            <label>Sprints <input type="number" name="sprints" min="0"></label>
-            <label>Sprint le + long (s) <input type="number" name="sprint_max_s" min="0"></label>
-            <label>Efforts explosifs <input type="number" name="efforts" min="0"></label>
-            <label>Sauts <input type="number" name="sauts" min="0"></label>
-          </div>
-          <div id="graph-seance" class="graph-seance"></div>
         </fieldset>
 
         <fieldset id="bloc-frappes" hidden>
@@ -117,13 +109,8 @@
 
         <fieldset>
           <legend>Mes actions (je les note moi-même)</legend>
-          <div class="grille-3">
-            <label>Buts <input type="number" name="buts" min="0"></label>
-            <label>Passes décisives <input type="number" name="passes_d" min="0"></label>
-            <label>Tirs <input type="number" name="tirs" min="0"></label>
-            <label>Ballons récupérés <input type="number" name="recuperations" min="0"></label>
-            <label>Minutes jouées <input type="number" name="minutes_jouees" min="0"></label>
-          </div>
+          <!-- Les champs viennent de FS.ACTIONS, dans js/config.js -->
+          <div class="champs-nombres" id="champs-actions"></div>
         </fieldset>
 
         <fieldset>
@@ -154,17 +141,36 @@
           <label>Mon objectif pour la prochaine fois <textarea name="objectif" rows="2"></textarea></label>
         </fieldset>
 
-        <div class="ligne-boutons">
+        <fieldset>
+          <legend>Mesures du micro:bit</legend>
+          <p class="aide" id="source-info"></p>
+          <div class="champs-nombres">
+            <label>Durée (min) <input type="number" inputmode="numeric" name="duree_min" min="0" max="600" step="1"></label>
+            <label>Pas <input type="number" inputmode="numeric" name="pas" min="0" max="100000"></label>
+            <label>Sprints <input type="number" inputmode="numeric" name="sprints" min="0" max="999"></label>
+            <label>Sprint le plus long (s) <input type="number" inputmode="numeric" name="sprint_max_s" min="0" max="600"></label>
+            <label>Efforts explosifs <input type="number" inputmode="numeric" name="efforts" min="0" max="9999"></label>
+            <label>Sauts <input type="number" inputmode="numeric" name="sauts" min="0" max="9999"></label>
+          </div>
+          <div id="graph-seance" class="graph-seance"></div>
+        </fieldset>
+
+        <div class="ligne-boutons boutons-fixes">
           <button type="submit" class="btn">💾 Enregistrer</button>
           <button type="button" class="btn btn-secondaire" data-aller="seances">Annuler</button>
-          <button type="button" class="btn btn-danger" id="btn-supprimer" hidden>Supprimer</button>
         </div>
+        <button type="button" class="btn btn-danger" id="btn-supprimer" hidden>Supprimer cette séance</button>
       </form>
     </section>
 
     <!-- ================= PROGRÈS ================= -->
     <section id="vue-progres" class="vue" aria-labelledby="t-progres">
       <h2 id="t-progres">Mes progrès</h2>
+      <div id="progres-vide" class="carte action-principale" hidden>
+        <p>Tes graphiques apparaîtront ici après ta première séance.</p>
+        <button type="button" class="btn" data-aller="accueil">Récupérer ma première séance</button>
+      </div>
+      <div id="progres-plein">
       <div class="filtres">
         <label>Mesure
           <select id="choix-mesure"></select>
@@ -176,7 +182,7 @@
         <div class="segmente" role="group" aria-label="Type">
           <button type="button" data-ptype="tous" class="actif">Tout</button>
           <button type="button" data-ptype="match">Matchs</button>
-          <button type="button" data-ptype="entrainement">Entraînements</button>
+          <button type="button" data-ptype="entrainement" aria-label="Entraînements">Entraîn.</button>
           <button type="button" data-ptype="frappes">Frappes</button>
         </div>
       </div>
@@ -192,6 +198,7 @@
 
       <h3>Match ou entraînement : la différence</h3>
       <div id="comparaison" class="carte"></div>
+      </div>
     </section>
 
     <!-- ================= RÉGLAGES ================= -->
@@ -202,7 +209,7 @@
           <legend>Mon profil</legend>
           <div class="grille-2">
             <label>Prénom <input type="text" name="prenom"></label>
-            <label>Taille (cm) <input type="number" name="taille_cm" min="100" max="220"></label>
+            <label>Taille (cm) <input type="number" inputmode="numeric" name="taille_cm" min="100" max="220"></label>
             <label>Poste
               <select name="poste">
                 <option value="">—</option>
@@ -217,6 +224,11 @@
         </fieldset>
       </form>
 
+      <div class="carte" id="carte-videos" hidden>
+        <h3>Les vidéos</h3>
+        <ul class="liste-videos" id="liste-videos"></ul>
+      </div>
+
       <div class="carte">
         <h3>Sauvegarde</h3>
         <p class="aide">Toutes les données restent sur cet appareil. Fais une sauvegarde de temps en temps (par exemple une fois par mois) et garde le fichier en lieu sûr : si le navigateur est réinitialisé, c'est elle qui permet de tout récupérer.</p>
@@ -227,12 +239,25 @@
           </label>
           <button class="btn btn-secondaire" id="btn-export-csv">📊 Exporter pour un tableur (.csv)</button>
         </div>
+        <details class="tableau-details">
+          <summary>Le fichier ne s'enregistre pas ?</summary>
+          <p class="aide">Copie la sauvegarde et colle-la dans une note ou un e-mail. Pour la remettre, colle le texte ici.</p>
+          <button type="button" class="btn btn-secondaire" id="btn-copier-json">📋 Copier la sauvegarde</button>
+          <label class="zone-collage">Texte de la sauvegarde <textarea id="texte-json" rows="3" spellcheck="false" autocapitalize="off"></textarea></label>
+          <button type="button" class="btn btn-secondaire" id="btn-coller-json">Restaurer ce texte</button>
+        </details>
       </div>
 
       <div class="carte">
         <h3>micro:bit</h3>
         <p class="aide">Quand toutes les séances sont bien dans l'appli, tu peux vider la mémoire du micro:bit pour faire de la place.</p>
-        <button class="btn btn-secondaire" id="btn-vider-microbit">🧹 Vider la mémoire du micro:bit</button>
+        <div class="ligne-boutons">
+          <button class="btn btn-secondaire" id="btn-vider-microbit">🧹 Vider la mémoire du micro:bit</button>
+          <label class="btn btn-secondaire">📄 Importer un fichier CSV
+            <input type="file" id="fichier-csv" accept=".csv,text/csv,.txt" hidden>
+          </label>
+        </div>
+        <p class="aide">Pas de Bluetooth ? Branche le micro:bit sur un ordinateur, télécharge le fichier de MY_DATA.HTM, puis importe-le ici.</p>
       </div>
 
       <div class="carte">
@@ -261,6 +286,28 @@
         <button type="button" class="btn btn-secondaire" id="dialogue-non">Annuler</button>
         <button type="button" class="btn" id="dialogue-oui">Confirmer</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ================= BIENVENUE ET VIDÉOS ================= -->
+  <div id="bienvenue" class="dialogue" hidden>
+    <div class="dialogue-boite bienvenue-boite" role="dialog" aria-modal="true" aria-labelledby="bienvenue-titre">
+      <h2 id="bienvenue-titre" tabindex="-1"></h2>
+      <div id="bienvenue-video" hidden>
+        <video id="lecteur" controls playsinline preload="none"></video>
+        <p class="aide" id="lecteur-info" role="status"></p>
+        <div class="ligne-boutons">
+          <button type="button" class="btn" id="btn-lire">▶️ Regarder avec le son</button>
+          <button type="button" class="btn btn-secondaire" id="btn-passer">Passer</button>
+        </div>
+      </div>
+      <form id="form-bienvenue" autocomplete="off" hidden>
+        <p>Deux infos pour commencer. Elles restent sur cet appareil.</p>
+        <label>Ton prénom <input type="text" name="prenom" maxlength="30"></label>
+        <label>Ta taille en cm <input type="number" inputmode="numeric" name="taille_cm" min="100" max="220" placeholder="ex. 150"></label>
+        <p class="aide">Ta taille sert à calculer la distance que tu cours.</p>
+        <button type="submit" class="btn btn-grand">C'est parti ! ⚽</button>
+      </form>
     </div>
   </div>
   <div id="infobulle" class="infobulle" role="status" hidden></div>

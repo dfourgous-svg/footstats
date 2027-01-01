@@ -60,8 +60,29 @@ Le Bluetooth web exige une adresse en `https://`. Le plus simple et gratuit : **
 Les données restent sur le téléphone : GitHub ne contient que le code, jamais les séances.
 Autres hébergeurs gratuits possibles : Netlify, Cloudflare Pages (glisser-déposer le dossier).
 
-**Après chaque modification** : changer le numéro dans `sw.js` (`footstats-1.0.0` → `footstats-1.0.1`)
-et dans `js/config.js` (`FS.VERSION`), sinon les téléphones peuvent garder l'ancienne version.
+**Changer d'adresse** (par exemple pour passer sur le compte GitHub de la famille) : les séances sont liées
+à l'adresse. Avant de changer, **Réglages > Sauvegarder** à l'ancienne adresse, puis **Restaurer** à la nouvelle.
+
+**Après chaque modification** : augmenter le même numéro à deux endroits, `CACHE` dans `sw.js` (par exemple
+`footstats-1.3.0` → `footstats-1.3.1`) et `FS.VERSION` dans `js/config.js`, sinon les téléphones peuvent garder l'ancienne version.
+
+**Revenir en arrière** : sur GitHub, ouvrir *Commits*, choisir la dernière version qui marchait et remettre
+ses fichiers (Claude sait le faire : « reviens à la version d'avant »). Augmenter quand même le numéro de version.
+
+## Personnaliser sans toucher au reste
+
+| Je veux… | Où |
+|---|---|
+| Changer le nom de l'appli | `FS.NOM_APPLI` dans `js/config.js`, et `name` / `short_name` dans `manifest.webmanifest` (icône) |
+| Changer les couleurs | En haut de `css/style.css` : `--entete`, `--principal`, `--btn-fond` (clair **et** sombre) |
+| Mettre le mois avant la semaine, cacher un bloc | `FS.BLOCS_ACCUEIL` dans `js/config.js` |
+| Ajouter ou enlever un champ à noter | `FS.ACTIONS` dans `js/config.js` (une ligne par champ) |
+| Suivre une mesure dans Progrès | `FS.MESURES` dans `js/config.js` |
+| Ajouter un conseil automatique | `FS.lecons()` dans `js/calculs.js` |
+| Ajouter ou changer une vidéo | fichier dans `videos/`, puis `FS.VIDEOS` dans `js/config.js` |
+
+Les vidéos sont proposées ainsi : la première à la première ouverture, puis toutes dans Réglages.
+Format conseillé : MP4 (H.264 + AAC), moins de 10 Mo. Elles ne sont pas gardées hors ligne (trop lourdes).
 
 ## Le format des données
 
@@ -80,6 +101,12 @@ Une séance (dans `localStorage`, clé `footstats.donnees.v1`) :
 | `buts`, `passes_d`, `tirs`, `recuperations`, `minutes_jouees` | | saisis |
 | `ressenti`, `fatigue` (1 à 5), `appris`, `objectif` | | saisis |
 | `source` | `microbit`, `manuel`, `démo` | appli |
+| `a_completer` | `true` tant que la séance récupérée n'a pas été ouverte et enregistrée | appli |
+
+À côté de `seances` et `profil`, on trouve aussi : `ignorees` (numéros des séances supprimées, pour ne pas les
+reprendre du micro:bit), `bienvenue_vue`, `videos_vues` et `derniereSauvegarde`. Ces champs manquent dans les
+sauvegardes d'avant la 1.3 : `stockage.js` les ajoute et vérifie chaque séance à la lecture.
+La clé `footstats.secours` garde une copie des données si elles sont illisibles, ou remplacées par une restauration.
 
 La distance et l'intensité ne sont pas stockées : elles sont recalculées (`FS.valeur()` dans `calculs.js`).
 Ainsi, corriger la taille ou les coefficients corrige aussi tout l'historique.
@@ -93,17 +120,21 @@ Le micro:bit coupe les longues lignes en paquets de 18 caractères ; l'appli les
 |---|---|---|
 | appli → micro:bit | `SYNC` | « envoie toutes tes séances » |
 | micro:bit → appli | `N|<nombre>|<0 ou 1>` | nombre de séances, séance en cours ou non |
-| micro:bit → appli | `H|id,duree_s,pas,…,minutes` | titres des colonnes |
-| micro:bit → appli | `R|482913,3600,6000,…,95;120;…` | une séance (même format que le CSV MY_DATA) |
+| micro:bit → appli | `H|id,duree_s,pas,…,minutes,mode,frappes` | titres des colonnes |
+| micro:bit → appli | `R|482913,3600,6000,…,95;120;…,M,` | une séance (même format que le CSV MY_DATA) |
 | micro:bit → appli | `END` | fin |
 | appli → micro:bit | `CLEAR` | vider la mémoire → réponse `CLEARED` |
+
+L'appli compare le nombre de lignes `R|` reçues au nombre annoncé par `N|`. **Elle n'envoie `CLEAR` que si tout
+est arrivé et bien enregistré**, et si aucune séance n'est en cours. Ne pas enlever cette sécurité.
 
 Pour ajouter une mesure côté micro:bit : l'ajouter à `COLONNES` et à `valeurs` dans
 `arreter()`, puis à `NUMERIQUES` dans `calculs.js`. Les anciennes séances n'auront juste pas la valeur.
 
 ## Calibrage
 
-Les seuils du micro:bit ont été choisis d'après des valeurs typiques, **pas encore testés sur le terrain**.
+Les seuils du micro:bit ont été choisis d'après des valeurs typiques, **pas encore vérifiés sur le terrain**
+(premier essai réel le 1er janvier 2027 : Bluetooth et comptage des pas fonctionnent ; sprints à vérifier).
 Pour les vérifier :
 
 1. **Pas** : marcher 100 pas en les comptant, séance démarrée/arrêtée. Puis courir 100 pas.
@@ -125,6 +156,23 @@ Limites : capteur plafonné à 8 g et ~50 mesures/s, donc l'impact lui-même n'e
 l'indice reflète la vigueur du mouvement de la jambe. Pour l'étalonner en km/h : faire 10 frappes
 filmées ou mesurées avec une appli radar de vitesse de balle, noter les couples (indice, km/h)
 et ajouter une conversion dans `FS.valeur()`.
+
+## Limites connues du programme micro:bit
+
+Rien de grave, à corriger le jour où on reprogramme la carte :
+- Mémoire pleine : la séance n'est pas enregistrée et rien ne prévient. Vider la carte une à deux fois par saison.
+- Le décompte 3-2-1 est compté dans la durée de la séance.
+- Après une série de frappes, le bouton B affiche les pas au lieu du nombre de frappes.
+- Les sprints très courts sont sans doute sous-comptés (la cadence est une moyenne sur 3 secondes).
+
+## À vérifier à la main après une modification
+
+1. L'appli s'ouvre, les anciennes séances sont toujours là.
+2. Ajouter une séance, l'enregistrer, la rouvrir, la supprimer.
+3. Réglages > Sauvegarder, puis Restaurer ce fichier.
+4. Sur téléphone : rien ne dépasse à droite, le bouton retour revient à l'écran d'avant.
+5. Récupérer une séance du vrai micro:bit, deux fois de suite : pas de doublon.
+6. Mode avion (Android) : l'appli s'ouvre encore.
 
 ## Idées d'évolutions
 
