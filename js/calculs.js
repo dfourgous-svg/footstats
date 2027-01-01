@@ -65,10 +65,14 @@
     const taille = (profil && Number(profil.taille_cm)) || FS.TAILLE_DEFAUT_CM;
     const m = taille / 100;
     let metres;
+    if (s.type === "frappes") return null; // micro:bit à la cheville : les pas n'y veulent rien dire
     if (s.pas_marche != null || s.pas_course != null || s.pas_sprint != null) {
       metres = (s.pas_marche || 0) * FS.FOULEE.marche * m +
                (s.pas_course || 0) * FS.FOULEE.course * m +
                (s.pas_sprint || 0) * FS.FOULEE.sprint * m;
+      // Si le nombre de pas a été corrigé à la main, la distance suit
+      const mesures = (s.pas_marche || 0) + (s.pas_course || 0) + (s.pas_sprint || 0);
+      if (s.pas != null && mesures > 0) metres *= s.pas / mesures;
     } else if (s.pas != null) {
       metres = s.pas * 0.55 * m; // séance saisie à la main : foulée moyenne
     } else return null;
@@ -76,7 +80,10 @@
   };
 
   /* Renvoie la valeur d'une mesure pour une séance (champ stocké ou calcul) */
+  const PAS_EN_FRAPPES = ["pas", "sprints", "sprint_max_s", "efforts", "sauts", "intensite_pct", "sprints_par_10min"];
   FS.valeur = function (s, cle, profil) {
+    // Séance de frappes : micro:bit à la cheville, ces mesures-là ne sont pas comparables
+    if (s.type === "frappes" && PAS_EN_FRAPPES.includes(cle)) return null;
     switch (cle) {
       case "distance_km": return FS.distanceKm(s, profil);
       case "duree_min": return s.duree_s != null ? s.duree_s / 60 : null;
@@ -119,9 +126,9 @@
   /* Séries par période : { cles: [...], series: { match: [...], entrainement: [...] } } */
   FS.serieParPeriode = function (seances, cle, periode, profil, nbMax) {
     const m = FS.mesure(cle);
-    if (!seances.length) return { cles: [], parType: {}, total: [] };
+    if (!seances.length) return { cles: [], parType: { match: [], entrainement: [], frappes: [] }, total: [] };
     const dates = seances.map(s => s.date).sort();
-    let cles = FS.periodesEntre(dates[0], FS.aujourdhui() > dates[dates.length - 1] ? FS.aujourdhui() : dates[dates.length - 1], periode);
+    let cles = FS.periodesEntre(dates[0], FS.aujourdhui(), periode);
     if (nbMax && cles.length > nbMax) cles = cles.slice(-nbMax);
     const parType = { match: [], entrainement: [], frappes: [] };
     const total = [];
@@ -141,7 +148,7 @@
       nb: seances.length,
       matchs: seances.filter(s => s.type === "match").length,
       distance: agreger(seances.map(s => FS.distanceKm(s, profil)), "somme"),
-      sprints: agreger(seances.map(s => s.sprints), "somme"),
+      sprints: agreger(seances.map(s => FS.valeur(s, "sprints")), "somme"),
       buts: agreger(seances.map(s => s.buts), "somme"),
       minutes: agreger(seances.map(s => s.duree_s != null ? s.duree_s / 60 : null), "somme")
     };
@@ -182,9 +189,11 @@
 
     // 1. Volume de la semaine par rapport aux 4 précédentes
     const sem = FS.resume(entre(ilYa(7), auj), profil).distance;
-    const avant = [1, 2, 3, 4].map(k => FS.resume(entre(ilYa(7 * (k + 1)), ilYa(7 * k)), profil).distance || 0);
+    // On ne compare qu'avec les semaines où le joueur utilisait déjà l'appli, et s'il y en a au moins 3
+    const premiere = seances.filter(s => s.type !== "frappes").map(s => s.date).sort()[0] || auj;
+    const avant = [1, 2, 3, 4].filter(k => premiere <= ilYa(7 * k + 6)).map(k => FS.resume(entre(ilYa(7 * (k + 1)), ilYa(7 * k)), profil).distance || 0);
     const moyAvant = moy(avant);
-    if (sem && moyAvant > 0) {
+    if (sem && avant.length >= 3 && moyAvant > 0) {
       const r = sem / moyAvant;
       if (r > 1.3) L.push({ icone: "⚠️", texte: `Tu as couru ${Math.round((r - 1) * 100)} % de plus que d'habitude ces 7 derniers jours. Super, mais pense à bien récupérer (sommeil, eau, étirements) pour éviter les blessures.` });
       else if (r < 0.7) L.push({ icone: "📉", texte: `7 derniers jours plus calmes que d'habitude (${FS.formater(sem, 1)} km contre ${FS.formater(moyAvant, 1)} km par semaine en moyenne). Normal après un gros effort ou une blessure. Sinon, une séance de plus ?` });
@@ -201,8 +210,9 @@
     }
 
     // 3. Intensité match / entraînement
-    const iM = moy(seances.filter(s => s.type === "match").slice(-6).map(s => FS.valeur(s, "intensite_pct")));
-    const iE = moy(seances.filter(s => s.type === "entrainement").slice(-6).map(s => FS.valeur(s, "intensite_pct")));
+    const parDate = [...seances].sort((a, b) => a.date.localeCompare(b.date));
+    const iM = moy(parDate.filter(s => s.type === "match").slice(-6).map(s => FS.valeur(s, "intensite_pct")));
+    const iE = moy(parDate.filter(s => s.type === "entrainement").slice(-6).map(s => FS.valeur(s, "intensite_pct")));
     if (iM && iE) {
       if (iE < iM * 0.75) L.push({ icone: "🔥", texte: `À l'entraînement tu cours moins intensément qu'en match (${Math.round(iE)} % contre ${Math.round(iM)} %). Joue chaque exercice comme un match : c'est comme ça qu'on devient plus fort le samedi.` });
       else L.push({ icone: "💪", texte: `Tes entraînements sont presque aussi intenses que tes matchs (${Math.round(iE)} % contre ${Math.round(iM)} %). Bonne attitude !` });
@@ -243,7 +253,7 @@
     const fatigues = entre(ilYa(7), auj).filter(s => Number(s.fatigue) >= 4).length;
     if (fatigues >= 3) L.push({ icone: "😴", texte: `Tu t'es senti très fatigué ${fatigues} fois en 7 jours. Le repos fait partie de l'entraînement : prends un jour off.` });
 
-    // 6. Rappel du dernier objectif
+    // 7. Rappel du dernier objectif
     const avecObjectif = [...seances].filter(s => s.objectif).sort((a, b) => a.date.localeCompare(b.date));
     const obj = avecObjectif[avecObjectif.length - 1];
     if (obj) L.push({ icone: "🎯", texte: `Ton objectif (${FS.dateLisible(obj.date)}) : « ${obj.objectif} »` });
@@ -255,39 +265,54 @@
   // ---------- Lecture des données du micro:bit ----------
   const NUMERIQUES = ["duree_s", "pas", "pas_marche", "pas_course", "pas_sprint", "sprints", "sprint_max_s",
     "efforts", "sauts", "s_repos", "s_marche", "s_course", "s_sprint", "pic_mg"];
+  FS.NUMERIQUES = NUMERIQUES;
 
   /* Transforme une ligne CSV du journal micro:bit en séance */
   FS.seanceDepuisLigne = function (entetes, valeurs, dateParDefaut) {
     const brut = {};
     entetes.forEach((h, i) => { brut[h.trim()] = (valeurs[i] || "").trim(); });
-    if (!brut.id) return null;
+    if (!/^\d+$/.test(brut.id || "")) return null; // ligne de titres répétée ou abîmée
     const s = {
       id: FS.nouvelId(),
       microbit_id: "mb-" + brut.id,
       date: dateParDefaut || FS.aujourdhui(),
       type: "entrainement",
       titre: "",
-      source: "microbit"
+      source: "microbit",
+      a_completer: true // enlevé quand le joueur enregistre la séance
     };
-    for (const c of NUMERIQUES) if (brut[c] !== undefined && brut[c] !== "") s[c] = Number(brut[c]);
-    if (brut.minutes) s.minutes = brut.minutes.split(";").filter(x => x !== "").map(Number);
+    for (const c of NUMERIQUES) if (brut[c] !== undefined && brut[c] !== "" && Number(brut[c]) >= 0) s[c] = Number(brut[c]);
+    const nombres = t => (t || "").split(";").filter(x => x !== "").map(Number).filter(x => x >= 0);
+    if (brut.minutes) s.minutes = nombres(brut.minutes);
     if (brut.mode === "F") {
       s.type = "frappes";
-      s.frappes = (brut.frappes || "").split(";").filter(x => x !== "").map(Number);
+      s.frappes = nombres(brut.frappes);
     }
     return s;
   };
+
+  /* Coupe une ligne CSV en respectant les guillemets ("95;120" reste entier) */
+  function couperLigne(ligne, sep) {
+    const res = [""];
+    let dedans = false;
+    for (const c of ligne) {
+      if (c === '"') dedans = !dedans;
+      else if (c === sep && !dedans) res.push("");
+      else res[res.length - 1] += c;
+    }
+    return res;
+  }
 
   /* Lit un fichier CSV exporté depuis MY_DATA.HTM (ou tout CSV avec les mêmes colonnes) */
   FS.lireCSV = function (texte) {
     const lignes = texte.replace(/^﻿/, "").split(/\r?\n/).filter(l => l.trim());
     if (lignes.length < 2) return [];
     const sep = lignes[0].includes(";") && !lignes[0].includes(",") ? ";" : ",";
-    const entetes = lignes[0].split(sep).map(h => h.replace(/"/g, "").trim());
+    const entetes = couperLigne(lignes[0], sep).map(h => h.trim());
     // Le micro:bit peut ajouter une colonne "Time (...)" si l'horodatage est activé
     const res = [];
     for (const l of lignes.slice(1)) {
-      const s = FS.seanceDepuisLigne(entetes, l.split(sep).map(v => v.replace(/"/g, "")));
+      const s = FS.seanceDepuisLigne(entetes, couperLigne(l, sep));
       if (s) res.push(s);
     }
     return res;
