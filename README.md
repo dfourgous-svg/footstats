@@ -15,6 +15,7 @@ avec un **micro:bit V2** porté pendant les entraînements et les matchs.
 | `microbit/` | Le programme à mettre sur le micro:bit + son mode d'emploi |
 | `docs/GUIDE-UTILISATEUR.md` | Mode d'emploi pour le joueur et les parents |
 | `docs/GUIDE-DEVELOPPEUR.md` | Comment le projet est construit et comment le faire évoluer |
+| `docs/REPRENDRE-AVEC-CLAUDE.md` | **Commencer ici** pour modifier l'appli avec Claude |
 | `CLAUDE.md` | Consignes pour reprendre le projet avec Claude (ou une autre IA) |
 
 ## Démarrage rapide
